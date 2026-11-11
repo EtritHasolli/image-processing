@@ -1,0 +1,19 @@
+{
+  "best_val_psnr": 29.575978835498432,
+  "best_epoch": 3,
+  "val_psnr_bicubic": 29.080254129545274,
+  "total_time_s": 117.60523354199904,
+  "device": "mps",
+  "n_patches": 320000,
+  "config": {
+    "epochs": 3,
+    "batch_size": 128,
+    "lr": 0.0003,
+    "lr_last_ratio": 0.1,
+    "min_lr_ratio": 0.01,
+    "seed": 0,
+    "max_iters_per_epoch": 1000,
+    "log_every": 100,
+    "tag": "pilot_lr3e-4"
+  }
+}

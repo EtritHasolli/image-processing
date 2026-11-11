@@ -1,0 +1,15 @@
+{
+  "accelerator": "mps",
+  "platform": "macOS-26.6-arm64-arm-64bit",
+  "processor": "arm",
+  "torch": "2.15.0",
+  "opencv": "5.0.0",
+  "torch_cpu_threads": 4,
+  "opencv_threads": 8,
+  "warmup": "3 runs on one landscape + one portrait image per method/device",
+  "max_abs_output_diff_accelerator_vs_cpu": {
+    "srcnn": 1,
+    "srresnet": 1,
+    "srgan": 1
+  }
+}

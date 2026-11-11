@@ -1,0 +1,22 @@
+{
+  "n_images": 100,
+  "hr_sizes_raw": "481x321 or 321x481",
+  "n_hr_modcropped": 100,
+  "modcropped_examples": [
+    "101085: 321x481 -> 320x480",
+    "101087: 321x481 -> 320x480",
+    "102061: 321x481 -> 320x480",
+    "103070: 481x321 -> 480x320",
+    "105025: 481x321 -> 480x320"
+  ],
+  "provided_lr_vs_matlab_port_of_modcropped_hr": {
+    "mean_fraction_identical_pixels": 0.2976333333333333,
+    "min_fraction_identical_pixels": 0.09260416666666667,
+    "mean_abs_diff": 2.569659375,
+    "max_abs_diff_over_all_images": 62
+  },
+  "provided_lr_vs_PIL_bicubic_of_uncropped_hr": {
+    "max_abs_diff_over_all_images": 0,
+    "n_images_bit_identical": 100
+  }
+}

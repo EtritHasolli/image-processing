@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+# downloaded / generated data (re-created by `python run_all.py`)
+data/
+third_party/
