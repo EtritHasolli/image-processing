@@ -42,7 +42,9 @@ def main() -> int:
     if "prepare" in a.stages:
         stamp("prepare")
         import data
-        data.prepare_all(a.patches_per_image, a.workers)
+        # DIV2K (~4 GB) is only needed to train SRCNN
+        need_div2k = "train" in a.stages and not (a.reuse_srcnn and (CHECKPOINTS / "srcnn_best.pth").exists())
+        data.prepare_all(a.patches_per_image, a.workers, with_div2k=need_div2k)
     if "train" in a.stages:
         stamp("train SRCNN")
         if a.reuse_srcnn and (CHECKPOINTS / "srcnn_best.pth").exists():

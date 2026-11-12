@@ -12,6 +12,10 @@ All numbers are computed from results/*.csv of the reported run; nothing is type
 """
 from __future__ import annotations
 
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parent))  # importable from anywhere (also `python -I`)
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -252,7 +256,52 @@ def results_table():
         _save(fig, f"{OUT}/results_table.png")
 
 
+def interpolation_explainer():
+    """Top: the 1-D kernels cv2 uses. Bottom: cv2.resize x4 of a 12-pixel step edge (actual output)."""
+    import cv2
+
+    def keys(x, a):  # Keys cubic convolution kernel; OpenCV INTER_CUBIC uses a = -0.75
+        ax_ = np.abs(x)
+        return np.where(ax_ <= 1, (a + 2) * ax_ ** 3 - (a + 3) * ax_ ** 2 + 1,
+                        np.where(ax_ < 2, a * ax_ ** 3 - 5 * a * ax_ ** 2 + 8 * a * ax_ - 4 * a, 0.0))
+
+    x = np.linspace(-2.5, 2.5, 2001)
+    kernels = [("Nearest", np.where(np.abs(x) <= 0.5, 1.0, 0.0), "copies the closest pixel", cv2.INTER_NEAREST),
+               ("Bilinear", np.clip(1 - np.abs(x), 0, None), "weights 2 neighbours per axis", cv2.INTER_LINEAR),
+               ("Bicubic", keys(x, -0.75), "weights 4 neighbours per axis", cv2.INTER_CUBIC)]
+    lr = np.array([[0.2] * 6 + [0.8] * 6], np.float32)       # one image row containing a sharp edge
+    pos_lr = np.arange(lr.shape[1])
+    pos_hr = (np.arange(lr.shape[1] * 4) + 0.5) / 4 - 0.5     # output pixel centres in input-pixel units
+    c = FAMILY_COLOR["interp"]
+    with plt.rc_context(SLIDE):
+        fig, axes = plt.subplots(2, 3, figsize=(15, 7.6))
+        for j, (name, k, desc, flag) in enumerate(kernels):
+            a = axes[0, j]
+            a.plot(x, k, color=c, lw=2.5)
+            a.axhline(0, color=INK2, lw=0.8)
+            a.set_ylim(-0.25, 1.15)
+            a.set_title(f"{name}: {desc}")
+            a.set_xlabel("distance to the input pixel (pixels)")
+            if j == 0:
+                a.set_ylabel("weight")
+            b = axes[1, j]
+            out = cv2.resize(lr, (lr.shape[1] * 4, 1), interpolation=flag)[0]
+            b.plot(pos_hr, out, color=c, lw=2.2, marker="o", ms=3.5, label="×4 output pixels")
+            b.scatter(pos_lr, lr[0], s=70, color=INK, zorder=3, label="input pixels")
+            b.set_ylim(0.05, 0.95)
+            b.set_xlabel("position (input pixels)")
+            if j == 0:
+                b.set_ylabel("brightness")
+                b.legend(loc="upper left", fontsize=11)
+            note = {"Nearest": "hard step (blocky)", "Bilinear": "linear ramp (soft)",
+                    "Bicubic": f"slightly steeper + overshoot ({out.min():.2f}–{out.max():.2f})"}[name]
+            b.set_title(f"{name}: {note}", fontsize=13)
+        fig.tight_layout()
+        _save(fig, f"{OUT}/interpolation_explained.png")
+
+
 def make_all():
+    interpolation_explainer()
     df = _per_image("main")
     for name, box, _ in CROPS:
         before_after(name, df)

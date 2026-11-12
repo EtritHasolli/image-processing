@@ -70,6 +70,9 @@ never used for training or validation.
 
 ## Reproduce everything
 
+> **New machine?** See [`SETUP.md`](SETUP.md). It covers where the datasets and weights come
+> from, manual downloads, CUDA/MPS/CPU, and how to run everything without retraining.
+
 ```bash
 uv venv --python 3.12 .venv && source .venv/bin/activate   # or: python3.12 -m venv .venv
 uv pip install -r requirements.txt                          # or: pip install -r requirements.txt

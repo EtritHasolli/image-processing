@@ -9,6 +9,10 @@
 """
 from __future__ import annotations
 
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parent))  # importable from anywhere (also `python -I`)
+
 import argparse
 import json
 import re
@@ -80,9 +84,10 @@ def download(url: str, dest: Path) -> Path:
     return dest
 
 
-def download_datasets() -> None:
+def download_datasets(names=None) -> None:
     for name, url in URLS.items():
-        download(url, RAW / name)
+        if names is None or name in names:
+            download(url, RAW / name)
 
 
 # ============================================================================ extraction
@@ -116,11 +121,13 @@ def extract_zip(archive: Path, dest: Path, keep=lambda name: True) -> int:
     return n
 
 
-def extract_all() -> None:
+def extract_all(with_div2k: bool = True) -> None:
     if not (BSD100_HR_RAW.exists() and len(list(BSD100_HR_RAW.glob("*.png"))) == 100):
         extract_tar(RAW / "BSD100_HR.tar.gz", BSD100_DIR)
     if not (BSD100_LR.exists() and len(list(BSD100_LR.glob("*.png"))) == 100):
         extract_tar(RAW / "BSD100_LR_x4.tar.gz", BSD100_DIR)
+    if not with_div2k:
+        return
     n = extract_zip(RAW / "DIV2K_train_HR.zip", DIV2K_DIR, keep=lambda s: s.endswith(".png"))
     print(f"[extract] DIV2K train HR: {n} images")
     n = extract_zip(RAW / "DIV2K_valid_HR.zip", DIV2K_DIR,
@@ -326,17 +333,21 @@ def pretrained_path(method: str) -> Path:
 
 
 # ============================================================================ entry point
-def prepare_all(patches_per_image: int, workers: int = 4) -> None:
-    download_datasets()
-    extract_all()
+def prepare_all(patches_per_image: int, workers: int = 4, with_div2k: bool = True) -> None:
+    """with_div2k=False skips the ~4 GB DIV2K download and the SRCNN patch bank: enough for
+    inference/evaluation/figures with an existing checkpoints/srcnn_best.pth."""
+    download_datasets(None if with_div2k else ["BSD100_HR.tar.gz", "BSD100_LR_x4.tar.gz"])
+    extract_all(with_div2k)
     prepare_bsd100()
     fetch_srgan_repo_and_weights()
-    build_srcnn_cache(patches_per_image, workers=workers)
+    if with_div2k:
+        build_srcnn_cache(patches_per_image, workers=workers)
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--patches-per-image", type=int, default=400)
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--no-div2k", action="store_true", help="skip DIV2K (only needed to train SRCNN)")
     a = ap.parse_args()
-    prepare_all(a.patches_per_image, a.workers)
+    prepare_all(a.patches_per_image, a.workers, with_div2k=not a.no_div2k)
